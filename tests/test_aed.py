@@ -191,6 +191,15 @@ class TestLedger(unittest.TestCase):
     def test_clean_row(self):
         self.assertEqual(self.issues(self.base_row()), [])
 
+    def test_records_new_install_ok(self):
+        # 2025-06-01 装机、从装机起就有记录：不足 2 年但不算问题
+        issues = self.issues(self.base_row(records_since="2025-06-01", installed="2025-06-01"))
+        self.assertFalse(any("记录" in s for s in issues), issues)
+
+    def test_records_gap_after_install(self):
+        issues = self.issues(self.base_row(records_since="2025-06-01", installed="2024-03-01"))
+        self.assertTrue(any("装机后有记录缺失" in s for s in issues), issues)
+
 
 class TestScore(unittest.TestCase):
     def write_score_csv(self, path, levels):

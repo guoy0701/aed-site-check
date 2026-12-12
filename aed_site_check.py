@@ -370,11 +370,18 @@ def check_ledger_row(row, today, warn_days):
     if staff < MIN_TRAINED_STAFF:
         issues.append("持证救护员仅%d人(<%d)" % (staff, MIN_TRAINED_STAFF))
 
+    # 北京 8.1d 是“记录保存 2 年以上”：装机不满 2 年的，只要从装机起有记录就不算问题。
     since = parse_date(row.get("records_since"), "records_since")
+    installed = parse_date(row.get("installed"), "installed") if row.get("installed") else None
     if since is None:
         issues.append("缺记录起始日期")
     elif (today - since).days < RECORD_KEEP_DAYS:
-        issues.append("记录覆盖不足2年(仅%d天)" % (today - since).days)
+        if installed is not None and since <= installed:
+            pass
+        elif installed is not None:
+            issues.append("装机后有记录缺失(记录从%s起，装机%s)" % (since.isoformat(), installed.isoformat()))
+        else:
+            issues.append("记录覆盖不足2年(仅%d天；装机不满2年的填 installed 列即可排除)" % (today - since).days)
 
     return issues
 
@@ -489,7 +496,7 @@ def build_parser():
     p.set_defaults(func=cmd_count)
 
     p = sub.add_parser("ledger", help="台账核对：周检/季检/耗材效期/持证/记录年限")
-    p.add_argument("ledger", help="台账 CSV（aed_id,last_weekly,last_quarterly,pad_expiry,battery_expiry,trained_staff,records_since）")
+    p.add_argument("ledger", help="台账 CSV（aed_id,last_weekly,last_quarterly,pad_expiry,battery_expiry,trained_staff,records_since[,installed]）")
     p.add_argument("--today", required=True, help="基准日期 YYYY-MM-DD")
     p.add_argument("--warn-days", default=str(DEFAULT_WARN_DAYS), help="耗材临期预警天数（默认 %(default)s）")
     p.add_argument("--out", help="另存结果 CSV")

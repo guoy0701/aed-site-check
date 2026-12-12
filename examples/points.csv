@@ -1,0 +1,6 @@
+id,x,y,floor,kind
+P01,50,0,1,public
+P02,250,0,1,community
+P03,700,0,1,sz1
+P04,900,100,1,sz2
+P05,0,100,1,medical
